@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PsicoChat – Test Radar</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --card: #161d2e;
+    --border: #1f2d47;
+    --teal: #2dd4bf;
+    --violet: #a78bfa;
+    --gold: #fbbf24;
+    --text: #e8edf5;
+    --muted: #6b7ea0;
+    --danger: #f87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient glow background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 700px; height: 700px;
+    background: radial-gradient(ellipse, rgba(45,212,191,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(45,212,191,0.12);
+    border: 1px solid rgba(45,212,191,0.3);
+    color: var(--teal);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 44px);
+    line-height: 1.15;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  h1 em { color: var(--teal); font-style: italic; }
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    margin-bottom: 36px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--teal), var(--violet));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Section label */
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--violet);
+    margin-bottom: 20px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 28px 24px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .question-card:hover { border-color: #2a3a56; }
+  .question-text {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+
+  /* Scale */
+  .scale {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .scale-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: all 0.15s;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .scale-btn .num {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .scale-btn .lbl { font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .scale-btn:hover {
+    border-color: var(--teal);
+    background: rgba(45,212,191,0.06);
+  }
+  .scale-btn.selected {
+    border-color: var(--teal);
+    background: rgba(45,212,191,0.12);
+    color: var(--teal);
+  }
+  .scale-btn.selected .num { color: var(--teal); }
+
+  /* Nav buttons */
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 28px;
+    gap: 12px;
+  }
+  .btn {
+    padding: 13px 28px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-ghost {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { border-color: var(--teal); color: var(--text); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--teal), #22d3ee);
+    color: #0b0f1a;
+    flex: 1;
+    max-width: 240px;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(45,212,191,0.25); }
+  .btn-primary:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* RESULTS */
+  .results-wrap { display: none; }
+  .results-wrap.visible { display: block; }
+  .test-wrap { }
+  .test-wrap.hidden { display: none; }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .results-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .results-header p { color: var(--muted); font-size: 14px; }
+
+  /* Radar canvas */
+  .radar-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .radar-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 24px;
+    text-align: center;
+  }
+  canvas { max-width: 100%; }
+
+  /* Score cards */
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .score-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .score-card-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .score-card-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .score-bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .score-pct { font-size: 22px; font-weight: 700; }
+
+  /* Profile box */
+  .profile-box {
+    background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(45,212,191,0.06));
+    border: 1px solid rgba(167,139,250,0.25);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+  .profile-box h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+  .profile-box p { font-size: 14px; color: var(--muted); line-height: 1.75; }
+
+  /* Disclaimer */
+  .disclaimer {
+    background: rgba(251,191,36,0.06);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 12px;
+    color: #a08040;
+    line-height: 1.65;
+    margin-bottom: 28px;
+  }
+
+  .cta-wrap {
+    text-align: center;
+  }
+  .btn-cta {
+    display: inline-block;
+    padding: 16px 40px;
+    background: linear-gradient(135deg, var(--teal), #22d3ee);
+    color: #0b0f1a;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: all 0.2s;
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(45,212,191,0.3); }
+  .cta-sub { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  .btn-excel {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 28px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    margin-bottom: 14px;
+  }
+  .btn-excel:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(34,197,94,0.3); }
+  .export-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+    text-align: center;
+  }
+  .export-wrap p { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* ── Lead Form ── */
+  .lead-wrap { display: none; }
+  .lead-wrap.visible { display: block; }
+  .lead-card {
+    background: var(--card);
+    border: 1px solid rgba(45,212,191,0.25);
+    border-radius: 20px;
+    padding: 40px 32px;
+    text-align: center;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .lead-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: #fff;
+    margin: 12px 0 10px;
+  }
+  .lead-sub {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+  .lead-fields { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
+  .lead-field { text-align: left; }
+  .lead-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .lead-field input {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-size: 15px;
+    color: var(--text);
+    font-family: inherit;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .lead-field input:focus { border-color: var(--teal); }
+  .lead-field input::placeholder { color: var(--muted); opacity: 0.6; }
+  .lead-error {
+    color: var(--danger);
+    font-size: 13px;
+    margin: 8px 0 4px;
+  }
+  .lead-btn {
+    width: 100%;
+    margin-top: 18px;
+    padding: 15px;
+    font-size: 15px;
+  }
+  .lead-privacy {
+    font-size: 12px;
+    color: var(--muted);
+    opacity: 0.65;
+    margin-top: 12px;
+  }
+
+  /* ── PsicoChat CTA Section ── */
+  .psicochat-section {
+    background: linear-gradient(160deg, #0f1a2e 0%, #0b1220 100%);
+    border: 1px solid rgba(45,212,191,0.2);
+    border-radius: 20px;
+    padding: 40px 32px;
+    margin-top: 8px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .psicochat-section::before {
+    content: '';
+    position: absolute;
+    bottom: -100px; right: -100px;
+    width: 300px; height: 300px;
+    background: radial-gradient(ellipse, rgba(167,139,250,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .psicochat-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 14px;
+  }
+  .psicochat-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(24px, 4vw, 34px);
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+  .psicochat-title em { color: var(--teal); font-style: italic; }
+  .psicochat-desc {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.75;
+    max-width: 500px;
+    margin: 0 auto 28px;
+  }
+  .psicochat-features {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: left;
+    max-width: 480px;
+    margin: 0 auto 28px;
+  }
+  .psicochat-feat {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .feat-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .psicochat-feat strong { display: block; font-size: 14px; color: var(--text); margin-bottom: 3px; }
+  .psicochat-feat p { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 0; }
+  .psicochat-quote {
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: rgba(167,139,250,0.85);
+    border-left: 3px solid rgba(167,139,250,0.4);
+    padding: 10px 18px;
+    text-align: left;
+    max-width: 420px;
+    margin: 0 auto 32px;
+    border-radius: 0 8px 8px 0;
+    background: rgba(167,139,250,0.04);
+  }
+  .psicochat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .btn-discover {
+    display: inline-block;
+    padding: 15px 32px;
+    background: linear-gradient(135deg, var(--teal), #22d3ee);
+    color: #0b0f1a;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-discover:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(45,212,191,0.3); }
+  .btn-activate {
+    display: inline-block;
+    padding: 15px 32px;
+    background: transparent;
+    border: 1.5px solid rgba(45,212,191,0.4);
+    color: var(--teal);
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 14px;
+    text-decoration: none;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-activate:hover { border-color: var(--teal); background: rgba(45,212,191,0.06); }
+  .psicochat-note { font-size: 12px; color: var(--muted); opacity: 0.7; }
+
+    .scale { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .scale-btn { padding: 8px 0; }
+    .scale-btn .num { font-size: 15px; }
+    .scale-btn .lbl { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="badge">🧠 Neuroplasticity Training</div>
+    <h1>Test di <em>Autovalutazione</em><br>Ansia & Neurotipo</h1>
+    <p class="subtitle">Un breve questionario scientifico per mappare il tuo profilo neuro-psicologico e personalizzare il tuo percorso con PsicoChat Performance.</p>
+  </div>
+
+  <!-- TEST -->
+  <div class="test-wrap" id="testWrap">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="progLabel">Domanda 1 di 20</span>
+        <span id="progPct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="section-label" id="sectionLabel">Ansia</div>
+
+    <div id="questionArea"></div>
+
+    <div class="nav">
+      <button class="btn btn-ghost" id="btnBack" onclick="goBack()">← Indietro</button>
+      <button class="btn btn-primary" id="btnNext" onclick="goNext()" disabled>Avanti →</button>
+    </div>
+  </div>
+
+  <!-- LEAD FORM -->
+  <div class="lead-wrap" id="leadWrap">
+    <div class="lead-card">
+      <div class="badge">✦ Quasi fatto!</div>
+      <h2 class="lead-title">Dove inviamo il tuo profilo?</h2>
+      <p class="lead-sub">Inserisci i tuoi dati per sbloccare i risultati. Non riceverai spam — solo comunicazioni utili da PsicoChat Performance.</p>
+      <div class="lead-fields">
+        <div class="lead-field">
+          <label>Nome</label>
+          <input type="text" id="leadNome" placeholder="Il tuo nome" autocomplete="given-name" />
+        </div>
+        <div class="lead-field">
+          <label>Email</label>
+          <input type="email" id="leadEmail" placeholder="tua@email.com" autocomplete="email" />
+        </div>
+      </div>
+      <div id="leadError" class="lead-error" style="display:none">Inserisci nome e una email valida per continuare.</div>
+      <button class="btn btn-primary lead-btn" onclick="submitLead()">Vedi i miei risultati →</button>
+      <p class="lead-privacy">🔒 I tuoi dati sono al sicuro · GDPR compliant · Nessuno spam</p>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results-wrap" id="resultsWrap">
+    <div class="results-header">
+      <div class="badge">✦ Il tuo profilo</div>
+      <h2>Ecco la tua mappa cognitiva</h2>
+      <p>Questi risultati offrono uno snapshot del tuo sistema nervoso in questo momento.</p>
+    </div>
+
+    <div class="radar-container">
+      <div class="radar-title">Profilo Neuro-Psicologico — Radar Chart</div>
+      <canvas id="radarCanvas" width="420" height="420"></canvas>
+    </div>
+
+    <div class="score-grid" id="scoreGrid"></div>
+
+    <div class="profile-box" id="profileBox"></div>
+
+    <div class="export-wrap">
+    <button class="btn-excel" onclick="exportExcel()">
+      📊 Scarica risultati in Excel
+    </button>
+    <p>File .xlsx con risposte, punteggi per dimensione e profilo — pronto per l'analisi.</p>
+  </div>
+
+  <div class="disclaimer">
+      ⚠️ <strong>Nota importante:</strong> Questo strumento è a scopo educativo e di autosservazione. Non costituisce diagnosi clinica e non sostituisce la valutazione di un professionista della salute mentale. Se stai attraversando un periodo di difficoltà, ti invitiamo a rivolgerti a un esperto.
+    </div>
+
+    <!-- PSICOCHAT CTA SECTION -->
+    <div class="psicochat-section">
+      <div class="psicochat-eyebrow">🧠 Il passo successivo</div>
+      <h2 class="psicochat-title">Ora che conosci il tuo profilo,<br><em>allenalo.</em></h2>
+      <p class="psicochat-desc">Il tuo radar rivela come funziona il tuo sistema nervoso. <strong>PsicoChat Performance</strong> trasforma questa consapevolezza in strumenti concreti — ogni giorno, in qualsiasi momento.</p>
+
+      <div class="psicochat-features">
+        <div class="psicochat-feat">
+          <span class="feat-icon">⚡</span>
+          <div>
+            <strong>Risposta immediata</strong>
+            <p>Micro-interventi basati su neuroscienze, disponibili 24/7 in chat.</p>
+          </div>
+        </div>
+        <div class="psicochat-feat">
+          <span class="feat-icon">🎯</span>
+          <div>
+            <strong>Personalizzato sul tuo profilo</strong>
+            <p>Non risposte generiche. Strumenti calibrati sul tuo neurotipo e sul tuo pattern d'ansia.</p>
+          </div>
+        </div>
+        <div class="psicochat-feat">
+          <span class="feat-icon">🔬</span>
+          <div>
+            <strong>Metodo clinico</strong>
+            <p>Basato sul Neuroplasticity Training della Dott.ssa Giulia Segurini, neuropsicologa.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="psicochat-quote">
+        "Non è motivazione. È regolazione, strategia e allenamento mentale."
+      </div>
+
+      <div class="psicochat-actions">
+        <a href="https://psicochat-performance-f0xcnml.gamma.site/" target="_blank" class="btn-discover">
+          Scopri PsicoChat Performance →
+        </a>
+        <a href="https://preview.mailerlite.io/forms/317825/163477004568495285/share" target="_blank" class="btn-activate">
+          Attiva ora su WhatsApp ↗
+        </a>
+      </div>
+      <p class="psicochat-note">Non sostituisce la terapia · Affianca e potenzia il tuo percorso</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+// QUESTIONS  (4 dimensioni Ansia + 6 Neurotipo)
+// ──────────────────────────────────────────────
+const SECTIONS = {
+  ansia: {
+    label: 'Ansia',
+    color: '#f87171',
+    dims: [
+      { key: 'somatica',   label: 'Ansia Somatica',   icon: '💓' },
+      { key: 'cognitiva',  label: 'Ansia Cognitiva',  icon: '🌀' },
+      { key: 'sociale',    label: 'Ansia Sociale',    icon: '👥' },
+      { key: 'anticipatoria', label: 'Ansia Anticipatoria', icon: '⏳' },
+    ]
+  },
+  neurotipo: {
+    label: 'Neurotipo',
+    color: '#a78bfa',
+    dims: [
+      { key: 'sensory',    label: 'Sensibilità Sensoriale', icon: '🔊' },
+      { key: 'focus',      label: 'Focus Iperselettivo',    icon: '🎯' },
+      { key: 'rigidita',   label: 'Rigidità Cognitiva',     icon: '🔁' },
+      { key: 'impulso',    label: 'Impulsività',            icon: '⚡' },
+      { key: 'empatia',    label: 'Empatia Intensa',        icon: '💜' },
+      { key: 'esecutivo',  label: 'Funzioni Esecutive',     icon: '🧩' },
+    ]
+  }
+};
+
+// 2 domande per dimensione = 20 totali
+const QUESTIONS = [
+  // ANSIA SOMATICA
+  { dim:'somatica', sect:'ansia', text:'Noti tensione muscolare, battito accelerato o respiro corto in situazioni di stress?' },
+  { dim:'somatica', sect:'ansia', text:'Il tuo corpo reagisce fisicamente prima ancora che tu elabori mentalmente una preoccupazione?' },
+  // ANSIA COGNITIVA
+  { dim:'cognitiva', sect:'ansia', text:'Tendi a "rimuginare" su situazioni passate o a prevedere scenari negativi futuri?' },
+  { dim:'cognitiva', sect:'ansia', text:'Hai difficoltà a "spegnere" i pensieri, soprattutto prima di dormire?' },
+  // ANSIA SOCIALE
+  { dim:'sociale', sect:'ansia', text:'In contesti sociali o lavorativi ti preoccupi di essere giudicato/a o di fare una brutta impressione?' },
+  { dim:'sociale', sect:'ansia', text:'Eviti o rimandi situazioni che richiedono confronto o esposizione davanti agli altri?' },
+  // ANSIA ANTICIPATORIA
+  { dim:'anticipatoria', sect:'ansia', text:'Ti senti in allerta ore o giorni prima di un evento importante, anche positivo?' },
+  { dim:'anticipatoria', sect:'ansia', text:'L\'incertezza sul futuro ti genera disagio o tendenza al controllo?' },
+  // SENSIBILITÀ SENSORIALE
+  { dim:'sensory', sect:'neurotipo', text:'Suoni forti, luci intense o ambienti affollati ti affaticano più delle altre persone?' },
+  { dim:'sensory', sect:'neurotipo', text:'Sei molto sensibile a odori, texture o stimoli fisici che gli altri tendono a ignorare?' },
+  // FOCUS IPERSELETTIVO
+  { dim:'focus', sect:'neurotipo', text:'Quando sei immerso/a in qualcosa che ti appassiona, perdi il senso del tempo?' },
+  { dim:'focus', sect:'neurotipo', text:'Fai fatica a spostare l\'attenzione da un compito all\'altro quando sei concentrato/a?' },
+  // RIGIDITÀ COGNITIVA
+  { dim:'rigidita', sect:'neurotipo', text:'Cambiamenti improvvisi di programmi o routine ti destabilizzano più del dovuto?' },
+  { dim:'rigidita', sect:'neurotipo', text:'Hai bisogno di completare un compito prima di passare al successivo, altrimenti senti disagio?' },
+  // IMPULSIVITÀ
+  { dim:'impulso', sect:'neurotipo', text:'Agisci o parli spesso prima di aver riflettuto completamente, e lo noti solo dopo?' },
+  { dim:'impulso', sect:'neurotipo', text:'Ti è difficile aspettare il tuo turno o tollerare ritardi senza irritarti?' },
+  // EMPATIA INTENSA
+  { dim:'empatia', sect:'neurotipo', text:'Assorbi facilmente le emozioni degli altri, tanto da sentirti esausto/a dopo interazioni intense?' },
+  { dim:'empatia', sect:'neurotipo', text:'Ti è difficile distinguere le tue emozioni da quelle delle persone che ami o frequenti?' },
+  // FUNZIONI ESECUTIVE
+  { dim:'esecutivo', sect:'neurotipo', text:'Organizzare, iniziare o completare compiti multipassaggio è spesso fonte di frustrazione?' },
+  { dim:'esecutivo', sect:'neurotipo', text:'Hai buone intenzioni ma difficoltà a trasformarle in azioni concrete e strutturate?' },
+];
+
+const LABELS = ['Per niente', 'Poco', 'A volte', 'Spesso', 'Sempre'];
+const COLORS = { ansia: '#f87171', neurotipo: '#a78bfa' };
+
+let current = 0;
+let answers = new Array(QUESTIONS.length).fill(null);
+
+function renderQuestion() {
+  const q = QUESTIONS[current];
+  const sect = SECTIONS[q.sect];
+  const total = QUESTIONS.length;
+
+  document.getElementById('progLabel').textContent = `Domanda ${current+1} di ${total}`;
+  const pct = Math.round((current / total) * 100);
+  document.getElementById('progPct').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('sectionLabel').textContent = sect.label;
+  document.getElementById('sectionLabel').style.color = sect.label === 'Ansia' ? COLORS.ansia : COLORS.neurotipo;
+
+  const val = answers[current];
+  document.getElementById('btnBack').style.visibility = current === 0 ? 'hidden' : 'visible';
+  document.getElementById('btnNext').disabled = val === null;
+  document.getElementById('btnNext').textContent = current === total - 1 ? 'Vedi risultati ✦' : 'Avanti →';
+
+  let html = `<div class="question-card">
+    <div class="question-text">${current+1}. ${q.text}</div>
+    <div class="scale">`;
+  for (let i = 1; i <= 5; i++) {
+    const sel = val === i ? ' selected' : '';
+    html += `<button class="scale-btn${sel}" onclick="selectAnswer(${i})">
+      <span class="num">${i}</span>
+      <span class="lbl">${LABELS[i-1]}</span>
+    </button>`;
+  }
+  html += `</div></div>`;
+  document.getElementById('questionArea').innerHTML = html;
+}
+
+function selectAnswer(v) {
+  answers[current] = v;
+  document.getElementById('btnNext').disabled = false;
+  renderQuestion();
+}
+
+function goNext() {
+  if (answers[current] === null) return;
+  if (current < QUESTIONS.length - 1) { current++; renderQuestion(); }
+  else showLeadForm();
+}
+
+function showLeadForm() {
+  document.getElementById('testWrap').classList.add('hidden');
+  document.getElementById('leadWrap').classList.add('visible');
+  document.getElementById('progressBar').style.width = '100%';
+}
+
+function submitLead() {
+  const nome  = document.getElementById('leadNome').value.trim();
+  const email = document.getElementById('leadEmail').value.trim();
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!nome || !emailOk) {
+    document.getElementById('leadError').style.display = 'block';
+    return;
+  }
+  document.getElementById('leadError').style.display = 'none';
+  window._leadNome  = nome;
+  window._leadEmail = email;
+  document.getElementById('leadWrap').classList.remove('visible');
+  showResults();
+}
+
+function goBack() {
+  if (current > 0) { current--; renderQuestion(); }
+}
+
+// ──────────────────────────────────────────────
+// RESULTS
+// ──────────────────────────────────────────────
+function computeScores() {
+  const scores = {};
+  // Init all dims
+  Object.values(SECTIONS).forEach(s => s.dims.forEach(d => scores[d.key] = { sum: 0, count: 0, ...d }));
+  QUESTIONS.forEach((q, i) => {
+    if (answers[i] !== null) {
+      scores[q.dim].sum += answers[i];
+      scores[q.dim].count++;
+    }
+  });
+  Object.keys(scores).forEach(k => {
+    scores[k].avg = scores[k].count ? scores[k].sum / scores[k].count : 0;
+    scores[k].pct = Math.round((scores[k].avg / 5) * 100);
+  });
+  return scores;
+}
+
+function showResults() {
+  document.getElementById('testWrap').classList.add('hidden');
+  document.getElementById('resultsWrap').classList.add('visible');
+  document.getElementById('progressBar').style.width = '100%';
+
+  const scores = computeScores();
+  drawRadar(scores);
+  renderScoreCards(scores);
+  renderProfile(scores);
+  sendResults(scores);
+}
+
+// ──────────────────────────────────────────────
+// INVIO RISULTATI — Google Sheets + Email
+// ──────────────────────────────────────────────
+const SHEETS_URL  = 'https://script.google.com/macros/s/AKfycbwwNH-aj4MRwlOm2xlvKn013QT4q-4PO48KlWlYcop18AcmDqvZ2y3is_RY_9mCNEet/exec';
+const FORMSPREE_URL = 'https://formspree.io/f/xvzdwkek';
+
+function buildPayload(scores) {
+  const now = new Date();
+  const ansiaKeys  = SECTIONS.ansia.dims.map(d => d.key);
+  const neuroKeys  = SECTIONS.neurotipo.dims.map(d => d.key);
+  const topAnsia   = ansiaKeys.reduce((a, b) => scores[a].avg > scores[b].avg ? a : b);
+  const topNeuro   = neuroKeys.reduce((a, b) => scores[a].avg > scores[b].avg ? a : b);
+  const avgAnsia   = ansiaKeys.reduce((s, k) => s + scores[k].avg, 0) / ansiaKeys.length;
+  const avgNeuro   = neuroKeys.reduce((s, k) => s + scores[k].avg, 0) / neuroKeys.length;
+  const profiles   = {
+    low_low: 'Sistema Nervoso Regolato',
+    low_high: 'Mente Intensa e Orientata',
+    high_low: 'Ansia come Principale Attivatore',
+    high_high: 'Sistema Nervoso ad Alta Sensibilità',
+  };
+  const profileKey = `${avgAnsia > 2.5 ? 'high' : 'low'}_${avgNeuro > 2.5 ? 'high' : 'low'}`;
+
+  return {
+    nome:           window._leadNome  || '',
+    email:          window._leadEmail || '',
+    data:           now.toLocaleDateString('it-IT'),
+    ora:            now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
+    somatica:       scores.somatica.pct,
+    cognitiva:      scores.cognitiva.pct,
+    sociale:        scores.sociale.pct,
+    anticipatoria:  scores.anticipatoria.pct,
+    mediaAnsia:     Math.round(avgAnsia / 5 * 100),
+    sensory:        scores.sensory.pct,
+    focus:          scores.focus.pct,
+    rigidita:       scores.rigidita.pct,
+    impulso:        scores.impulso.pct,
+    empatia:        scores.empatia.pct,
+    esecutivo:      scores.esecutivo.pct,
+    mediaNeuro:     Math.round(avgNeuro / 5 * 100),
+    profilo:        profiles[profileKey],
+    patternAnsia:   SECTIONS.ansia.dims.find(d => d.key === topAnsia).label,
+    patternNeuro:   SECTIONS.neurotipo.dims.find(d => d.key === topNeuro).label,
+    risposte:       answers.map(a => a ?? 0),
+  };
+}
+
+function buildEmailBody(p) {
+  return `
+Nuovo test completato su PsicoChat Performance
+
+📅 Data: ${p.data} alle ${p.ora}
+
+── PROFILO ──────────────────────────
+${p.profilo}
+Pattern Ansia dominante:    ${p.patternAnsia}
+Pattern Neurotipo dominante: ${p.patternNeuro}
+
+── ANSIA ────────────────────────────
+Somatica:       ${p.somatica}%
+Cognitiva:      ${p.cognitiva}%
+Sociale:        ${p.sociale}%
+Anticipatoria:  ${p.anticipatoria}%
+Media Ansia:    ${p.mediaAnsia}%
+
+── NEUROTIPO ────────────────────────
+Sensibilità Sensoriale: ${p.sensory}%
+Focus Iperselettivo:    ${p.focus}%
+Rigidità Cognitiva:     ${p.rigidita}%
+Impulsività:            ${p.impulso}%
+Empatia Intensa:        ${p.empatia}%
+Funzioni Esecutive:     ${p.esecutivo}%
+Media Neurotipo:        ${p.mediaNeuro}%
+
+── RISPOSTE RAW (1–5) ───────────────
+${p.risposte.map((r, i) => `D${i+1}: ${r}`).join('  |  ')}
+  `.trim();
+}
+
+async function sendResults(scores) {
+  const p = buildPayload(scores);
+
+  // 1. Google Sheets (no-cors, fire & forget)
+  try {
+    fetch(SHEETS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(p),
+    });
+  } catch(e) { console.warn('Sheets:', e); }
+
+  // 2. MailerLite — aggiungi subscriber al gruppo "psicochat test"
+  if (p.email) {
+    try {
+      fetch('https://connect.mailerlite.com/api/subscribers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiI0IiwianRpIjoiNjMwY2NkMzdlZjE2NzhlYzhiMDkxN2RlOTM0MWE4NDIxZTFhMGI1ZjY3OGI5MTdkMmU1ZjNlNjYwYmUyOGZhYzZlODkxNDA3MDZmYTI3YjQiLCJpYXQiOjE3NzY4MDI4MDMuODUxNjk4LCJuYmYiOjE3NzY4MDI4MDMuODUxNzA1LCJleHAiOjQ5MzI0NzY0MDMuODQ0NTQ0LCJzdWIiOiIzNDM5OTYiLCJzY29wZXMiOltdfQ.TSlawASxffd0pV-8t1X74gtSDZXXSMZv5aBUgFbSlvBx_tIaE7-TYgMWy-Z0LsZZz_yo-0uC0k5DKsE82DwqmY14bc6mt4d4Ov8oEjog07NdkpZw1fRBLwNUK7J46wj0ugGUa6haeVNPrpdaEMYl3t4rR5KNvMfMdL3uIhHkZIrbh3te1RPE8lkzs2Gjh9M9wUazPZ94BFNZGqtcGJNx-tq20Yoem3whnkO7oOzLSxXc0UsSCuT8X7JqWEVz1hERtMz5YT3wLA-9TNHJMeM6JfUl-EZmemkZ3Wzu1yvAOiPPT8iRS4uEOlYqUngh2ceyrA3DUJ8l0gwyjaM0dSJ8lGhCGjK8hX5ShQq3Ba976zC2rFhQET5nWiLkNi8lT0pFX39XBFSmEEcwvmwXzPFh1mQZ1E-SRiLa3tdrpH0oTidk3Xf1xKHkbAX1ygLasFnUKoNmitkWq0Q-esZSukciLtMyLWeEiiRwyf0ljViaTE9WkBF1lJvpQQx_N2AeBsDLnmICn2Y_DBAbHdb5pZ0K5KNWOFyQi5Y_XM7SoyVtzg1kOMBUafWj8U95QgzUR3zB1wYnDPKbB331OwwDavNa8uc8P7B74TPH_Uxruwq_DiTJihu2e6xUpq9qtjSIESWVPlYm3g7lSaC22c0MP09ynnYDMT5_NgH5pENlfoUcI88'
+        },
+        body: JSON.stringify({
+          email: p.email,
+          fields: { name: p.nome },
+          groups: ['psicochat test'],
+          status: 'active',
+        }),
+      });
+    } catch(e) { console.warn('MailerLite:', e); }
+  }
+
+  // 3. Formspree email
+  try {
+    fetch(FORMSPREE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        _subject: `🧠 Nuovo test PsicoChat — ${p.data} ${p.ora} — ${p.profilo}`,
+        messaggio: buildEmailBody(p),
+        nome:           p.nome,
+        email_utente:   p.email,
+        data:           p.data,
+        ora:            p.ora,
+        profilo:        p.profilo,
+        pattern_ansia:  p.patternAnsia,
+        pattern_neuro:  p.patternNeuro,
+        media_ansia:    p.mediaAnsia + '%',
+        media_neurotipo:p.mediaNeuro + '%',
+      }),
+    });
+  } catch(e) { console.warn('Formspree:', e); }
+}
+
+// ──────────────────────────────────────────────
+// RADAR CHART
+// ──────────────────────────────────────────────
+function drawRadar(scores) {
+  const canvas = document.getElementById('radarCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const size = Math.min(420, window.innerWidth - 64);
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const cx = size / 2, cy = size / 2;
+  const R = size * 0.36;
+
+  // All dims in order
+  const allDims = [
+    ...SECTIONS.ansia.dims.map(d => ({ ...d, sect: 'ansia' })),
+    ...SECTIONS.neurotipo.dims.map(d => ({ ...d, sect: 'neurotipo' })),
+  ];
+  const N = allDims.length;
+  const angle = (i) => (Math.PI * 2 * i / N) - Math.PI / 2;
+
+  // Grid
+  for (let ring = 1; ring <= 5; ring++) {
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const r = R * ring / 5;
+      const x = cx + r * Math.cos(angle(i));
+      const y = cy + r * Math.sin(angle(i));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = ring === 5 ? '#1f2d47' : 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = ring === 5 ? 1.5 : 1;
+    ctx.stroke();
+  }
+
+  // Spokes
+  allDims.forEach((d, i) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + R * Math.cos(angle(i)), cy + R * Math.sin(angle(i)));
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  // Data polygons (ansia / neurotipo separately for color)
+  const drawPolygon = (dims, color, fill) => {
+    const pts = dims.map(d => {
+      const i = allDims.findIndex(x => x.key === d.key);
+      const v = scores[d.key].avg / 5;
+      return { x: cx + R * v * Math.cos(angle(i)), y: cy + R * v * Math.sin(angle(i)) };
+    });
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Dots
+    pts.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    });
+  };
+
+  drawPolygon(SECTIONS.ansia.dims, '#f87171', 'rgba(248,113,113,0.15)');
+  drawPolygon(SECTIONS.neurotipo.dims, '#a78bfa', 'rgba(167,139,250,0.15)');
+
+  // Labels
+  allDims.forEach((d, i) => {
+    const labelR = R * 1.18;
+    const x = cx + labelR * Math.cos(angle(i));
+    const y = cy + labelR * Math.sin(angle(i));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = d.sect === 'ansia' ? '#fca5a5' : '#c4b5fd';
+    ctx.font = `500 ${size < 360 ? 9 : 10}px 'DM Sans', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Wrap long labels
+    const parts = d.label.split(' ');
+    if (parts.length > 1) {
+      ctx.fillText(parts[0], 0, -7);
+      ctx.fillText(parts.slice(1).join(' '), 0, 7);
+    } else {
+      ctx.fillText(d.label, 0, 0);
+    }
+    ctx.restore();
+  });
+
+  // Legend
+  const lx = cx - 80, ly = size - 28;
+  ctx.fillStyle = 'rgba(248,113,113,0.7)';
+  ctx.fillRect(lx, ly, 12, 12);
+  ctx.fillStyle = '#e8edf5';
+  ctx.font = "11px 'DM Sans'";
+  ctx.textAlign = 'left';
+  ctx.fillText('Ansia', lx + 16, ly + 9);
+  ctx.fillStyle = 'rgba(167,139,250,0.7)';
+  ctx.fillRect(lx + 80, ly, 12, 12);
+  ctx.fillText('Neurotipo', lx + 96, ly + 9);
+}
+
+function renderScoreCards(scores) {
+  const grid = document.getElementById('scoreGrid');
+  let html = '';
+  Object.values(SECTIONS).forEach(sect => {
+    sect.dims.forEach(d => {
+      const sc = scores[d.key];
+      const color = sect.label === 'Ansia' ? COLORS.ansia : COLORS.neurotipo;
+      let level = sc.pct < 30 ? 'Basso' : sc.pct < 60 ? 'Moderato' : sc.pct < 80 ? 'Elevato' : 'Molto elevato';
+      html += `<div class="score-card">
+        <div class="score-card-label">${sect.label}</div>
+        <div class="score-card-name">${d.icon} ${d.label}</div>
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" style="width:${sc.pct}%;background:${color}"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <span class="score-pct" style="color:${color}">${sc.pct}%</span>
+          <span style="font-size:12px;color:var(--muted)">${level}</span>
+        </div>
+      </div>`;
+    });
+  });
+  grid.innerHTML = html;
+}
+
+function renderProfile(scores) {
+  // Identify dominant ansia dim
+  const ansiaKeys = SECTIONS.ansia.dims.map(d => d.key);
+  const neuroKeys = SECTIONS.neurotipo.dims.map(d => d.key);
+  const topAnsia = ansiaKeys.reduce((a, b) => scores[a].avg > scores[b].avg ? a : b);
+  const topNeuro = neuroKeys.reduce((a, b) => scores[a].avg > scores[b].avg ? a : b);
+  const avgAnsia = ansiaKeys.reduce((s, k) => s + scores[k].avg, 0) / ansiaKeys.length;
+  const avgNeuro = neuroKeys.reduce((s, k) => s + scores[k].avg, 0) / neuroKeys.length;
+
+  const ansiaLabel = SECTIONS.ansia.dims.find(d => d.key === topAnsia).label;
+  const neuroLabel = SECTIONS.neurotipo.dims.find(d => d.key === topNeuro).label;
+
+  const profiles = {
+    low_low: { name: 'Sistema Nervoso Regolato', desc: 'Il tuo sistema nervoso mostra buona regolazione e flessibilità cognitiva. Hai già sviluppato strumenti efficaci di gestione interna. PsicoChat può aiutarti a mantenere e affinare queste risorse, soprattutto nelle fasi di stress o transizione.' },
+    low_high: { name: 'Mente Intensa e Orientata', desc: 'Mostri tratti neurodivergenti significativi ma buona gestione dell\'ansia. La tua mente lavora in modo unico e potente. Con PsicoChat puoi sfruttare al massimo le tue caratteristiche cognitive, riducendo il "costo energetico" del tuo funzionamento.' },
+    high_low: { name: 'Ansia come Principale Attivatore', desc: 'L\'ansia sembra essere il tuo pattern dominante, con un neurotipo relativamente normativo. I tuoi circuiti di allarme sono ipersensibili. PsicoChat può insegnarti tecniche di regolazione specifiche per il tuo tipo di ansia prevalente.' },
+    high_high: { name: 'Sistema Nervoso ad Alta Sensibilità', desc: 'Presenti sia un\'ansia significativa che tratti neurodivergenti rilevanti. Sei probabilmente una persona ad alta sensibilità (HSP/2e). Il tuo sistema nervoso elabora tutto con grande intensità: è una risorsa e una sfida. PsicoChat è pensato per persone come te.' },
+  };
+
+  const key = `${avgAnsia > 2.5 ? 'high' : 'low'}_${avgNeuro > 2.5 ? 'high' : 'low'}`;
+  const profile = profiles[key];
+
+  document.getElementById('profileBox').innerHTML = `
+    <h3>✦ ${profile.name}</h3>
+    <p style="margin-bottom:12px">${profile.desc}</p>
+    <p style="font-size:13px;color:var(--teal)">Pattern dominanti: <strong>${ansiaLabel}</strong> (ansia) · <strong>${neuroLabel}</strong> (neurotipo)</p>
+  `;
+}
+
+// ──────────────────────────────────────────────
+// EXCEL EXPORT
+// ──────────────────────────────────────────────
+function exportExcel() {
+  const scores = computeScores();
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('it-IT');
+  const timeStr = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const wb = XLSX.utils.book_new();
+
+  // ── FOGLIO 1: Risposte dettagliate ──
+  const risposteHeader = [
+    ['PsicoChat Performance — Test Radar Ansia & Neurotipo'],
+    [`Data: ${dateStr}  Ora: ${timeStr}`],
+    [],
+    ['#', 'Sezione', 'Dimensione', 'Domanda', 'Risposta (1–5)', 'Etichetta'],
+  ];
+  const risposteRows = QUESTIONS.map((q, i) => {
+    const sectLabel = SECTIONS[q.sect].label;
+    const dimLabel = SECTIONS[q.sect].dims.find(d => d.key === q.dim).label;
+    const val = answers[i] || 0;
+    return [i + 1, sectLabel, dimLabel, q.text, val, LABELS[val - 1] || ''];
+  });
+  const wsRisposte = XLSX.utils.aoa_to_sheet([...risposteHeader, ...risposteRows]);
+  wsRisposte['!cols'] = [
+    { wch: 4 }, { wch: 12 }, { wch: 26 }, { wch: 70 }, { wch: 14 }, { wch: 14 }
+  ];
+  // Merge title row
+  wsRisposte['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+  XLSX.utils.book_append_sheet(wb, wsRisposte, 'Risposte');
+
+  // ── FOGLIO 2: Punteggi per dimensione ──
+  const punteggiData = [
+    ['PsicoChat Performance — Punteggi per Dimensione'],
+    [`Data: ${dateStr}  Ora: ${timeStr}`],
+    [],
+    ['Sezione', 'Dimensione', 'Media (1–5)', 'Punteggio %', 'Livello'],
+  ];
+  const levelLabel = pct => pct < 30 ? 'Basso' : pct < 60 ? 'Moderato' : pct < 80 ? 'Elevato' : 'Molto elevato';
+
+  Object.values(SECTIONS).forEach(sect => {
+    sect.dims.forEach(d => {
+      const sc = scores[d.key];
+      punteggiData.push([
+        sect.label,
+        d.label,
+        Math.round(sc.avg * 10) / 10,
+        sc.pct + '%',
+        levelLabel(sc.pct),
+      ]);
+    });
+  });
+
+  // Totali medi per sezione
+  punteggiData.push([]);
+  punteggiData.push(['— Medie per Sezione —', '', '', '', '']);
+  Object.entries(SECTIONS).forEach(([key, sect]) => {
+    const keys = sect.dims.map(d => d.key);
+    const avg = keys.reduce((s, k) => s + scores[k].avg, 0) / keys.length;
+    const pct = Math.round((avg / 5) * 100);
+    punteggiData.push([sect.label, 'MEDIA SEZIONE', Math.round(avg * 10) / 10, pct + '%', levelLabel(pct)]);
+  });
+
+  const wsPunteggi = XLSX.utils.aoa_to_sheet(punteggiData);
+  wsPunteggi['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 16 }];
+  wsPunteggi['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+  XLSX.utils.book_append_sheet(wb, wsPunteggi, 'Punteggi');
+
+  // ── FOGLIO 3: Profilo ──
+  const ansiaKeys = SECTIONS.ansia.dims.map(d => d.key);
+  const neuroKeys = SECTIONS.neurotipo.dims.map(d => d.key);
+  const topAnsia = ansiaKeys.reduce((a, b) => scores[a].avg > scores[b].avg ? a : b);
+  const topNeuro = neuroKeys.reduce((a, b) => scores[a].avg > scores[b].avg ? a : b);
+  const avgAnsia = ansiaKeys.reduce((s, k) => s + scores[k].avg, 0) / ansiaKeys.length;
+  const avgNeuro = neuroKeys.reduce((s, k) => s + scores[k].avg, 0) / neuroKeys.length;
+
+  const profiles = {
+    low_low:  'Sistema Nervoso Regolato',
+    low_high: 'Mente Intensa e Orientata',
+    high_low: 'Ansia come Principale Attivatore',
+    high_high:'Sistema Nervoso ad Alta Sensibilità',
+  };
+  const profileKey = `${avgAnsia > 2.5 ? 'high' : 'low'}_${avgNeuro > 2.5 ? 'high' : 'low'}`;
+
+  const profiloData = [
+    ['PsicoChat Performance — Profilo Neuro-Psicologico'],
+    [`Data: ${dateStr}  Ora: ${timeStr}`],
+    [],
+    ['Profilo identificato:', profiles[profileKey]],
+    ['Pattern dominante Ansia:', SECTIONS.ansia.dims.find(d => d.key === topAnsia).label],
+    ['Pattern dominante Neurotipo:', SECTIONS.neurotipo.dims.find(d => d.key === topNeuro).label],
+    [],
+    ['Media globale Ansia:', Math.round(avgAnsia * 10) / 10, `(${Math.round(avgAnsia/5*100)}%)`],
+    ['Media globale Neurotipo:', Math.round(avgNeuro * 10) / 10, `(${Math.round(avgNeuro/5*100)}%)`],
+    [],
+    ['Nota:', 'Questo strumento è a scopo educativo e non costituisce diagnosi clinica.'],
+  ];
+
+  const wsProfilo = XLSX.utils.aoa_to_sheet(profiloData);
+  wsProfilo['!cols'] = [{ wch: 34 }, { wch: 36 }, { wch: 10 }];
+  wsProfilo['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }];
+  XLSX.utils.book_append_sheet(wb, wsProfilo, 'Profilo');
+
+  // ── Download ──
+  const fileName = `PsicoChat_Test_${dateStr.replace(/\//g, '-')}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+}
+
+// Init
+renderQuestion();
+</script>
+</body>
+</html>
