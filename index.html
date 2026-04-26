@@ -609,8 +609,12 @@
           <label>Email</label>
           <input type="email" id="leadEmail" placeholder="tua@email.com" autocomplete="email" />
         </div>
+        <div class="lead-field">
+          <label>Cellulare</label>
+          <input type="tel" id="leadPhone" placeholder="+39 333 1234567" autocomplete="tel" />
+        </div>
       </div>
-      <div id="leadError" class="lead-error" style="display:none">Inserisci nome e una email valida per continuare.</div>
+      <div id="leadError" class="lead-error" style="display:none">Inserisci nome, email valida e numero di cellulare per continuare.</div>
       <button class="btn btn-primary lead-btn" onclick="submitLead()">Vedi i miei risultati →</button>
       <p class="lead-privacy">🔒 I tuoi dati sono al sicuro · GDPR compliant · Nessuno spam</p>
     </div>
@@ -811,16 +815,19 @@ function showLeadForm() {
 }
 
 function submitLead() {
+  const phone = document.getElementById('leadPhone').value.trim();
+  const phoneOk = phone.length >= 6;
   const nome  = document.getElementById('leadNome').value.trim();
   const email = document.getElementById('leadEmail').value.trim();
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  if (!nome || !emailOk) {
+  if (!nome || !emailOk || !phoneOk) {
     document.getElementById('leadError').style.display = 'block';
     return;
   }
   document.getElementById('leadError').style.display = 'none';
   window._leadNome  = nome;
   window._leadEmail = email;
+  window._leadPhone = phone;
   document.getElementById('leadWrap').classList.remove('visible');
   showResults();
 }
@@ -886,6 +893,7 @@ function buildPayload(scores) {
   return {
     nome:           window._leadNome  || '',
     email:          window._leadEmail || '',
+    phone:          window._leadPhone  || '',
     data:           now.toLocaleDateString('it-IT'),
     ora:            now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }),
     somatica:       scores.somatica.pct,
@@ -952,7 +960,7 @@ async function sendResults(scores) {
     });
   } catch(e) { console.warn('Sheets:', e); }
 
-  // 2. MailerLite — aggiungi subscriber al gruppo "185391294140384889"
+  // 2. MailerLite — aggiungi subscriber al gruppo "psicochat test"
   if (p.email) {
     try {
       fetch('https://connect.mailerlite.com/api/subscribers', {
@@ -964,8 +972,8 @@ async function sendResults(scores) {
         },
         body: JSON.stringify({
           email: p.email,
-          fields: { name: p.nome },
-          groups: ['psicochat test'],
+          fields: { name: p.nome, phone: p.phone },
+          groups: ['185391294140384889'],
           status: 'active',
         }),
       });
